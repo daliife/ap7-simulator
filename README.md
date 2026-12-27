@@ -36,4 +36,4 @@ Traffic is random but never impossible. Before new trucks are added, `src/game/f
 
 Every push to `main` tests, builds and publishes the game to GitHub Pages. This needs one setting, once: in the repository, set **Settings > Pages > Source** to **GitHub Actions**.
 
-If you rename the repository, change `base` in `vite.config.ts` to match.
+If you rename the repository, change `base` in `vite.config.ts` and the addresses in `index.html` to match.
