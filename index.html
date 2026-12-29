@@ -3,9 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- Android Chrome and iOS 18 still colour their bars with this. iOS 26 ignores it. -->
     <meta name="theme-color" content="#a9def5" />
+    <meta name="color-scheme" content="light" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta
       name="description"
       content="Tres carrils. Dos plens de camions. Fins on arribaràs? Un joc satíric sobre l’AP-7, gratuït i per jugar des del mòbil."
@@ -40,6 +43,8 @@
   <body>
     <canvas id="scene" aria-hidden="true"></canvas>
     <div id="ui"></div>
+    <!-- iOS 26 Safari tints its overlay bars from a fixed edge. This strip is the road, so the bottom bar is not sky-blue. -->
+    <div class="safari-bottom" aria-hidden="true"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

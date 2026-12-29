@@ -30,18 +30,48 @@
 html,
 body {
   height: 100%;
+  height: 100dvh;
   overflow: hidden;
   overscroll-behavior: none;
+  /* Top Safari/Android bar and the flash before WebGL. The bottom bar is tinted separately. */
   background: #a9def5;
 }
 
 body {
-  position: fixed;
-  inset: 0;
+  /* A full-screen `position: fixed` layer makes iOS 26 Safari paint a solid sky tint
+     over both overlay bars. Overflow hidden is enough to stop the page scrolling. */
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* iPhone Safari 26: a thin fixed road at the bottom edge, hidden under the overlay chrome.
+   Without it the bar takes the sky from `html` and sits as a blue slab on the asphalt. */
+.safari-bottom {
+  display: none;
+}
+
+@supports (-webkit-touch-callout: none) {
+  @media (max-width: 500px) {
+    .safari-bottom {
+      display: block;
+      position: fixed;
+      right: 0;
+      bottom: -8px;
+      left: 0;
+      z-index: 2;
+      min-height: 12px;
+      pointer-events: none;
+      background: var(--road);
+    }
+  }
+}
+
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  .safari-bottom {
+    display: none !important;
+  }
 }
 
 #scene {
