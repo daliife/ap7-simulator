@@ -1,208 +1,171 @@
 /**
- * An original tune for an old console: two pulse waves, a triangle bass and noise drums.
- * A bar has eight tokens, one per eighth note: a note, "-" to hold it, or "." for silence.
+ * Original funk loop. One groove; only the tempo changes while driving.
+ * A bar has sixteen sixteenths: a note, "-" to hold it, or "." for silence.
  */
 
-type ChordName = 'C' | 'Dm' | 'Em' | 'E' | 'F' | 'G' | 'Am';
+import { bass as playBass, clav, hat, kick, snare } from './timbre';
+
+type ChordName = 'Dm' | 'G' | 'C' | 'A';
 
 interface Bar {
   chord: ChordName;
-  /** Chord for the second half of the bar, if it changes. */
-  then?: ChordName;
   melody: string;
+  /** Bass intervals from the chord root, keyed by sixteenth. */
+  bass: Record<number, number>;
+  kick: number[];
+  stab: number[];
+  snare: number[];
+  /** Quiet snare taps between the backbeats. */
+  ghost: number[];
 }
 
-interface Section {
-  bars: Bar[];
-  /** Calm and light sections drop the kick and snare, lively ones add fast arpeggios. */
-  mood: 'steady' | 'lively' | 'light' | 'calm' | 'tense' | 'heavy';
-}
+const bar = (
+  chord: ChordName,
+  melody: string,
+  bass: Record<number, number>,
+  kick: number[],
+  stab: number[],
+  snare: number[],
+  ghost: number[] = [],
+): Bar => ({ chord, melody, bass, kick, stab, snare, ghost });
 
-const bar = (chord: ChordName, melody: string, then?: ChordName): Bar => ({ chord, melody, then });
-
-/** The holiday still feels possible. */
-const openRoad: Section = {
-  mood: 'light',
-  bars: [
-    bar('C', 'G4 - E5 - C5 - D5 E5'),
-    bar('Am', 'A4 - C5 - E5 - - D5'),
-    bar('F', 'F5 - E5 D5 C5 - A4 -'),
-    bar('G', 'B4 - D5 - G4 - - .'),
-    bar('C', 'E5 - G5 - C6 - G5 -'),
-    bar('Am', 'A5 G5 E5 - C5 - D5 -'),
-    bar('F', 'A4 - C5 - F5 - E5 D5'),
-    bar('G', 'D5 - B4 D5 C5 - - .', 'C'),
-  ],
-};
-
-const cruise: Section = {
-  mood: 'steady',
-  bars: [
-    bar('C', 'E5 - G5 - E5 D5 C5 -'),
-    bar('Am', 'A4 - C5 - E5 - D5 C5'),
-    bar('F', 'F5 - E5 D5 C5 - A4 -'),
-    bar('G', 'B4 - D5 - G5 - - .'),
-    bar('C', 'E5 - G5 - C6 B5 G5 -'),
-    bar('Am', 'A5 - E5 - C5 - D5 E5'),
-    bar('F', 'F5 - A5 G5 F5 - D5 -'),
-    bar('G', 'E5 D5 B4 D5 C5 - - .', 'C'),
-  ],
-};
-
-const overtake: Section = {
-  mood: 'lively',
-  bars: [
-    bar('F', 'A5 - . A5 G5 - F5 -'),
-    bar('G', 'G5 - . G5 F5 - D5 -'),
-    bar('Em', 'E5 - . E5 G5 - B5 -'),
-    bar('Am', 'A5 - - G5 E5 - C5 -'),
-    bar('F', 'F5 . F5 . A5 - G5 F5'),
-    bar('G', 'G5 . G5 . B5 - A5 G5'),
-    bar('C', 'C6 - G5 - E5 - G5 -'),
-    bar('G', 'D5 - E5 - F5 - G5 -'),
-  ],
-};
-
-/** The overtake that never quite finishes. */
-const jam: Section = {
-  mood: 'tense',
-  bars: [
-    bar('Am', 'E5 - . E5 D5 - C5 -'),
-    bar('Dm', 'D5 - . D5 C5 - A4 -'),
-    bar('Am', 'E5 D5 C5 D5 E5 - . .'),
-    bar('E', 'B4 - D5 - E5 - F5 E5'),
-    bar('Am', 'A5 - E5 - C5 - D5 E5'),
-    bar('F', 'F5 - E5 D5 C5 - A4 -'),
-    bar('Dm', 'D5 . D5 . F5 - E5 D5'),
-    bar('E', 'E5 D5 B4 D5 C5 - B4 .'),
-  ],
-};
-
-/** Stuck behind the same truck, four beats to the bar. */
-const grind: Section = {
-  mood: 'heavy',
-  bars: [
-    bar('Am', 'A4 A4 . C5 E5 . D5 .'),
-    bar('Am', 'E5 E5 . D5 C5 C5 . .'),
-    bar('Dm', 'D5 D5 . F5 A4 . G4 .'),
-    bar('E', 'E5 . B4 . E5 . D5 .'),
-    bar('Am', 'E5 . C5 . A4 . C5 .'),
-    bar('F', 'F5 . F5 . E5 D5 C5 .'),
-    bar('Dm', 'D5 - F5 - A5 - . .'),
-    bar('E', 'G5 F5 E5 D5 E5 - - .'),
-  ],
-};
-
-/** For the start screen: unhurried, the holiday has not gone wrong yet. */
-const packing: Section = {
-  mood: 'light',
-  bars: [
-    bar('C', 'G4 - C5 - E5 - D5 C5'),
-    bar('Am', 'A4 - - C5 B4 - A4 -'),
-    bar('F', 'A4 - C5 - F5 - E5 D5'),
-    bar('G', 'D5 - - - B4 - - .'),
-    bar('C', 'G4 - C5 - E5 - G5 -'),
-    bar('Am', 'E5 - D5 C5 A4 - C5 -'),
-    bar('F', 'D5 - C5 A4 C5 - D5 -'),
-    bar('G', 'D5 - B4 D5 C5 - - .', 'C'),
-  ],
-};
-
-const seaView: Section = {
-  mood: 'calm',
-  bars: [
-    bar('F', 'C5 - - - A4 - C5 -'),
-    bar('G', 'D5 - - - B4 - D5 -'),
-    bar('Em', 'E5 - - - D5 - B4 -'),
-    bar('Am', 'C5 - - - A4 - - .'),
-    bar('F', 'A4 - C5 - F5 - - -'),
-    bar('G', 'G5 - F5 - D5 - - -'),
-    bar('C', 'E5 - - D5 C5 - G4 -'),
-    bar('G', 'D5 - - - . . . .'),
-  ],
-};
+/**
+ * Dm – G – C – A, twice. Bass, drums and short offbeat stabs carry the groove.
+ * The clav line stays sparse. Every pitched note belongs to the named triad.
+ */
+const LOOP: Bar[] = [
+  bar(
+    'Dm',
+    'D5 . . . . F5 . . A4 . . . . . D5 .',
+    { 0: 0, 3: 0, 6: 12, 8: 0, 10: 7, 14: 3 },
+    [0, 7, 10],
+    [2, 6, 11, 14],
+    [4, 12],
+    [7, 15],
+  ),
+  bar(
+    'G',
+    '. . B4 . . . D5 . . . G4 . . . B4 .',
+    { 0: 0, 2: 0, 4: 7, 7: 12, 8: 0, 11: 4, 13: 7 },
+    [0, 6, 8, 11],
+    [3, 6, 10, 14],
+    [4, 12],
+    [2, 9],
+  ),
+  bar(
+    'C',
+    'E5 . . . G4 . . . . C5 . . E5 . . .',
+    { 0: 0, 3: 7, 6: 12, 8: 0, 9: 0, 12: 4, 15: 7 },
+    [0, 8, 10, 14],
+    [2, 7, 10, 13],
+    [4, 12],
+    [6, 11],
+  ),
+  bar(
+    'A',
+    '. C#5 . . . . E5 . . A4 . . . . C#5 .',
+    { 0: 0, 3: 12, 6: 4, 8: 0, 10: 7, 12: 12, 14: 4 },
+    [0, 6, 9, 10],
+    [1, 6, 10, 15],
+    [4, 12],
+    [7],
+  ),
+  bar(
+    'Dm',
+    'A4 . . . D5 . . . . . F5 . A4 . . .',
+    { 0: 0, 3: 7, 4: 12, 8: 0, 11: 3, 13: 12, 14: 7 },
+    [0, 4, 8, 10],
+    [2, 5, 10, 14],
+    [4, 12],
+    [15],
+  ),
+  bar(
+    'G',
+    'D5 . . . . B4 . . G4 . . . . . D5 .',
+    { 0: 0, 3: 12, 6: 7, 8: 0, 10: 4, 12: 7, 15: 12 },
+    [0, 6, 8],
+    [2, 6, 9, 14],
+    [4, 12],
+    [10, 15],
+  ),
+  bar(
+    'C',
+    '. . G4 . . E5 . . C5 . . . G4 . . .',
+    { 0: 0, 2: 12, 6: 7, 8: 0, 11: 4, 14: 7 },
+    [0, 3, 8, 11],
+    [3, 6, 10, 13],
+    [4, 12],
+    [7, 14],
+  ),
+  bar(
+    'A',
+    'E5 . . . C#5 . . . A4 . . . E5 . . .',
+    { 0: 0, 3: 12, 6: 7, 8: 0, 10: 4, 12: 12, 14: 7, 15: 12 },
+    [0, 6, 8, 10, 14],
+    [2, 6, 11, 14],
+    [4, 12, 15],
+    [9],
+  ),
+];
 
 interface Song {
-  sections: Section[];
-  /** Beats per minute at the start, and at full speed. */
+  bars: Bar[];
   tempo: [number, number];
   volume: number;
-  /** Seconds to fade in. */
   fadeIn: number;
-  /** After the first play-through, restart from this bar so the holiday does not return. */
-  loopFrom?: number;
 }
 
 export const SONGS = {
-  menu: { sections: [packing, packing, seaView], tempo: [104, 104], volume: 0.8, fadeIn: 0.3, loopFrom: 0 },
-  drive: {
-    sections: [openRoad, cruise, overtake, jam, grind],
-    tempo: [108, 156],
-    volume: 1,
-    fadeIn: 0,
-    loopFrom: 16,
-  },
+  menu: { bars: LOOP, tempo: [96, 96], volume: 0.82, fadeIn: 0.3 },
+  drive: { bars: LOOP, tempo: [108, 132], volume: 1, fadeIn: 0 },
 } satisfies Record<string, Song>;
 
 export type SongName = keyof typeof SONGS;
 
-/** Chord notes as MIDI numbers, and the bass note below them. */
-const CHORDS: Record<ChordName, { notes: [number, number, number]; bass: number; third?: number }> = {
-  C: { notes: [64, 67, 72], bass: 48, third: 64 },
-  Dm: { notes: [62, 65, 69], bass: 50 },
-  Em: { notes: [64, 67, 71], bass: 52 },
-  E: { notes: [64, 68, 71], bass: 52 },
-  F: { notes: [65, 69, 72], bass: 53, third: 69 },
-  G: { notes: [62, 67, 71], bass: 43, third: 71 },
-  Am: { notes: [64, 69, 72], bass: 45 },
+/** Stab voicings and bass roots. Pitch classes match the chord name. */
+export const CHORDS: Record<ChordName, { stab: [number, number, number]; bass: number }> = {
+  Dm: { stab: [65, 69, 74], bass: 50 },
+  G: { stab: [67, 71, 74], bass: 43 },
+  C: { stab: [64, 67, 72], bass: 48 },
+  A: { stab: [69, 73, 76], bass: 45 },
 };
 
 const SEMITONES: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 
-/** "A4" becomes 69. */
+/** "A4" becomes 69, "C#5" becomes 73. */
 export const parseNote = (token: string): number => {
-  const match = /^([A-G])(\d)$/.exec(token);
+  const match = /^([A-G])([#b]?)(\d)$/.exec(token);
   if (!match) throw new Error(`Unknown note ${token}`);
-  return SEMITONES[match[1]] + (Number(match[2]) + 1) * 12;
+  const accidental = match[2] === '#' ? 1 : match[2] === 'b' ? -1 : 0;
+  return SEMITONES[match[1]] + accidental + (Number(match[3]) + 1) * 12;
 };
 
 const toFrequency = (midi: number): number => 440 * 2 ** ((midi - 69) / 12);
 
 const STEPS_PER_BAR = 16;
-/** Notes are planned this far ahead, so a slow frame never causes a gap. */
 const LOOKAHEAD = 0.25;
-const VOLUME = { lead: 0.05, chords: 0.017, bass: 0.075, kick: 0.11, snare: 0.035, hat: 0.012 };
+const VOLUME = { clav: 0.038, stab: 0.028, bass: 0.11, kick: 0.16, snare: 0.05, ghost: 0.016, hat: 0.012 };
 
-const readBars = ({ sections }: Song) =>
-  sections.flatMap(({ bars, mood }) => bars.map((b) => ({ ...b, mood, tokens: b.melody.split(' ') })));
-
-const BARS = { menu: readBars(SONGS.menu), drive: readBars(SONGS.drive) };
+const BARS = { menu: SONGS.menu.bars, drive: SONGS.drive.bars };
+const TOKENS = {
+  menu: BARS.menu.map(({ melody }) => melody.split(' ')),
+  drive: BARS.drive.map(({ melody }) => melody.split(' ')),
+};
 
 export class Music {
-  private readonly lead: PeriodicWave;
-  private readonly soft: PeriodicWave;
-  private readonly harsh: PeriodicWave;
   private output: GainNode | null = null;
-  private filter: BiquadFilterNode | null = null;
   private timer = 0;
   private step = 0;
   private nextTime = 0;
   private song: SongName = 'menu';
   private tempo = 0;
-  /** 0 is the open road, 1 is bumper-to-bumper. */
-  private tension = 0;
 
   constructor(
     private readonly context: AudioContext,
     private readonly destination: AudioNode,
     private readonly noise: AudioBuffer,
-  ) {
-    this.lead = this.pulse(0.25);
-    this.soft = this.pulse(0.5);
-    this.harsh = this.pulse(0.125);
-  }
+  ) {}
 
-  /** Starts a song from the beginning, unless it is already playing. */
   start(song: SongName): void {
     if (this.output && this.song === song) return;
     this.stop();
@@ -213,10 +176,11 @@ export class Music {
     this.output = context.createGain();
     this.output.gain.value = fadeIn > 0 ? 0 : volume;
     if (fadeIn > 0) this.output.gain.setTargetAtTime(volume, context.currentTime, fadeIn);
-    this.filter = context.createBiquadFilter();
-    this.filter.type = 'lowpass';
-    this.filter.frequency.value = 5200;
-    this.output.connect(this.filter).connect(this.destination);
+    const filter = context.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 5200;
+    filter.Q.value = 0.4;
+    this.output.connect(filter).connect(this.destination);
     this.step = 0;
     this.nextTime = context.currentTime + 0.1;
     this.schedule();
@@ -229,164 +193,63 @@ export class Music {
     clearInterval(this.timer);
     output.gain.setTargetAtTime(0, context.currentTime, 0.04);
     this.output = null;
-    this.filter = null;
   }
 
-  /** `level` runs from 0 to 1 as the car speeds up. */
+  /** `level` runs from 0 to 1 as the car speeds up. Only the tempo follows it. */
   setSpeed(level: number): void {
-    this.tension = this.song === 'drive' ? level : 0;
     const [slow, fast] = SONGS[this.song].tempo;
     this.tempo = slow + (fast - slow) * level;
-    if (this.filter) {
-      // Bright at the start, heavier as the traffic closes in.
-      const frequency = this.song === 'drive' ? 6200 - 3000 * level : 5200;
-      this.filter.frequency.setTargetAtTime(frequency, this.context.currentTime, 0.4);
-    }
   }
 
   private schedule(until = this.context.currentTime + LOOKAHEAD): void {
-    // After a long hiccup, carry on from now instead of rushing to catch up.
     this.nextTime = Math.max(this.nextTime, this.context.currentTime);
     while (this.nextTime < until) {
       const length = 60 / this.tempo / 4;
       this.playStep(this.nextTime, length);
       this.nextTime += length;
-      this.advance();
+      this.step = (this.step + 1) % (BARS[this.song].length * STEPS_PER_BAR);
     }
-  }
-
-  private advance(): void {
-    const total = BARS[this.song].length * STEPS_PER_BAR;
-    const loopFrom = (SONGS[this.song].loopFrom ?? 0) * STEPS_PER_BAR;
-    this.step++;
-    if (this.step >= total) this.step = loopFrom;
   }
 
   private playStep(time: number, length: number): void {
-    const { chord, then, tokens, mood } = BARS[this.song][Math.floor(this.step / STEPS_PER_BAR)];
+    const barIndex = Math.floor(this.step / STEPS_PER_BAR);
+    const current = BARS[this.song][barIndex];
+    const tokens = TOKENS[this.song][barIndex];
     const step = this.step % STEPS_PER_BAR;
-    const t = this.tension;
-    const { notes, bass } = CHORDS[then && step >= 8 ? then : chord];
-    const isEighth = step % 2 === 0;
-    const eighth = step / 2;
-    const chordName = then && step >= 8 ? then : chord;
+    const { stab, bass } = CHORDS[current.chord];
 
-    if (isEighth && /^[A-G]/.test(tokens[eighth])) {
+    if (/^[A-G]/.test(tokens[step])) {
       let held = 1;
-      while (tokens[eighth + held] === '-') held++;
-      const wave = t > 0.55 ? this.harsh : this.lead;
-      const duration = held * length * 2 * (0.92 - 0.28 * t);
-      this.tone(wave, parseNote(tokens[eighth]), time, duration, VOLUME.lead * (1 - 0.12 * t));
+      while (tokens[step + held] === '-') held++;
+      clav(
+        this.context,
+        this.output!,
+        toFrequency(parseNote(tokens[step])),
+        time,
+        Math.min(0.16, held * length * 0.7),
+        VOLUME.clav,
+      );
     }
 
-    const busy = mood === 'lively' || mood === 'tense' || t > 0.48;
-    if (busy) {
-      const [low, mid, high] = this.voicing(chordName, notes);
-      this.tone(this.soft, [low, mid, high, mid][step % 4], time, length * 0.8, VOLUME.chords * (0.85 + 0.4 * t));
-    } else if (step % 4 === 2) {
-      const duration = mood === 'calm' || mood === 'light' ? length * 1.8 : length * 1.1;
-      for (const note of this.voicing(chordName, notes)) {
-        this.tone(this.soft, note, time, duration, VOLUME.chords * 0.8);
-      }
+    if (current.stab.includes(step)) {
+      for (const note of stab) clav(this.context, this.output!, toFrequency(note), time, 0.07, VOLUME.stab);
     }
 
-    const interval = this.bassInterval(mood, step, t);
+    const interval = current.bass[step];
     if (interval !== undefined) {
-      const duration = mood === 'calm' || (mood === 'light' && t < 0.25) ? length * 6 : length * 1.8;
-      this.tone('triangle', bass + interval, time, duration, VOLUME.bass * (1 + 0.25 * t));
+      playBass(this.context, this.output!, toFrequency(bass + interval), time, length * 0.92, VOLUME.bass);
     }
 
-    this.drums(time, step, mood, t);
+    this.drums(time, step, current);
   }
 
-  /** Major thirds sag as the run wears on, so the same tune slowly turns minor. */
-  private voicing(chord: ChordName, notes: [number, number, number]): number[] {
-    const third = CHORDS[chord].third;
-    if (!third || this.tension < 0.2) return notes;
-    const bend = Math.min(1, (this.tension - 0.2) / 0.55);
-    return notes.map((note) => (note === third ? note - bend : note));
-  }
-
-  private bassInterval(mood: Section['mood'], step: number, t: number): number | undefined {
-    if (mood === 'heavy' || t > 0.7) {
-      if (step % 2 !== 0) return undefined;
-      return [0, 0, 12, 0, 7, 7, 12, 7][step / 2];
-    }
-    if (mood === 'calm' || mood === 'light') return ({ 0: 0, 8: 7 } as Record<number, number>)[step];
-    return ({ 0: 0, 4: 12, 6: 0, 8: 7, 12: 12, 14: 7 } as Record<number, number>)[step];
-  }
-
-  private drums(time: number, step: number, mood: Section['mood'], t: number): void {
-    const driving = mood === 'steady' || mood === 'lively' || mood === 'tense' || mood === 'heavy';
-    const kick =
-      mood === 'heavy' || t > 0.72
-        ? step % 4 === 0
-        : (driving || t > 0.18) && (step === 0 || step === 8 || (t > 0.38 && step === 10));
-    if (kick) this.kick(time, VOLUME.kick * (1 + 0.35 * t));
-
-    const snare = (driving || t > 0.28) && (step === 4 || step === 12 || (t > 0.8 && step === 14));
-    if (snare) this.hiss(time, 0.11, VOLUME.snare * (1 + 0.4 * t), 1400);
-
-    const hat = t > 0.58 ? step % 2 === 0 : step % 4 === 2;
-    if (hat) this.hiss(time, t > 0.58 ? 0.028 : 0.035, VOLUME.hat * (1 + 0.5 * t), t > 0.58 ? 7000 : 6000);
-  }
-
-  private tone(
-    wave: PeriodicWave | 'triangle',
-    midi: number,
-    time: number,
-    duration: number,
-    volume: number,
-  ): void {
-    const oscillator = this.context.createOscillator();
-    if (wave instanceof PeriodicWave) oscillator.setPeriodicWave(wave);
-    else oscillator.type = 'triangle';
-    oscillator.frequency.value = toFrequency(midi);
-    const gain = this.envelope(time, duration, volume, 0.55);
-    oscillator.connect(gain);
-    oscillator.start(time);
-    oscillator.stop(time + duration + 0.02);
-  }
-
-  private kick(time: number, volume = VOLUME.kick): void {
-    const oscillator = this.context.createOscillator();
-    oscillator.type = 'triangle';
-    oscillator.frequency.setValueAtTime(170, time);
-    oscillator.frequency.exponentialRampToValueAtTime(48, time + 0.1);
-    oscillator.connect(this.envelope(time, 0.12, volume, 0.3));
-    oscillator.start(time);
-    oscillator.stop(time + 0.14);
-  }
-
-  private hiss(time: number, duration: number, volume: number, from: number): void {
-    const source = this.context.createBufferSource();
-    source.buffer = this.noise;
-    const filter = this.context.createBiquadFilter();
-    filter.type = 'highpass';
-    filter.frequency.value = from;
-    source.connect(filter).connect(this.envelope(time, duration, volume, 0.2));
-    source.start(time, Math.random() * 4);
-    source.stop(time + duration + 0.02);
-  }
-
-  /** A quick attack, then a slow fade to `sustain`, without clicks at either end. */
-  private envelope(time: number, duration: number, volume: number, sustain: number): GainNode {
-    const gain = this.context.createGain();
-    // Silent from the very first sample, or rounding can let a loud click through.
-    gain.gain.value = 0;
-    gain.gain.setValueAtTime(0, time);
-    gain.gain.linearRampToValueAtTime(volume, time + 0.006);
-    gain.gain.linearRampToValueAtTime(volume * sustain, time + duration * 0.85);
-    gain.gain.linearRampToValueAtTime(0, time + duration);
-    if (this.output) gain.connect(this.output);
-    return gain;
-  }
-
-  /** The hollow sound of old consoles. `duty` is the share of the wave that is high. */
-  private pulse(duty: number): PeriodicWave {
-    const harmonics = 24;
-    const real = new Float32Array(harmonics);
-    for (let n = 1; n < harmonics; n++) real[n] = (2 / (n * Math.PI)) * Math.sin(n * Math.PI * duty);
-    return this.context.createPeriodicWave(real, new Float32Array(harmonics));
+  private drums(time: number, step: number, current: Bar): void {
+    const output = this.output;
+    if (!output) return;
+    if (current.kick.includes(step)) kick(this.context, output, time, VOLUME.kick);
+    if (current.snare.includes(step)) snare(this.context, output, this.noise, time, 0.12, VOLUME.snare);
+    if (current.ghost.includes(step)) snare(this.context, output, this.noise, time, 0.05, VOLUME.ghost);
+    const open = step === 14 && current.chord === 'A';
+    hat(this.context, output, this.noise, time, open ? 0.08 : 0.025, VOLUME.hat * (step % 4 === 0 ? 1.3 : 0.7), open);
   }
 }

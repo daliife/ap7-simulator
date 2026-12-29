@@ -464,6 +464,13 @@ kbd {
   color: var(--ink);
 }
 
+/* On a phone the sides are tap targets, not keys. */
+.lanes.touch kbd {
+  background: rgb(255 255 255 / 0.18);
+  box-shadow: none;
+  color: var(--white);
+}
+
 .languages {
   position: absolute;
   top: var(--top);

@@ -5,6 +5,7 @@ import {
   laneX,
   playerDistance,
   playerSpeed,
+  trafficDifficultyAt,
   vehicleIndicator,
   vehicleOccupies,
   vehicleS,
@@ -34,6 +35,14 @@ describe('speed and distance', () => {
     expect(playerSpeed(0)).toBeCloseTo(PLAYER.startSpeed);
     expect(playerSpeed(30)).toBeGreaterThan(playerSpeed(10));
     expect(playerSpeed(10_000)).toBeLessThanOrEqual(PLAYER.maxSpeed);
+  });
+
+  it('keeps traffic climbing after the car is already fast', () => {
+    expect(trafficDifficultyAt(1000)).toBeGreaterThan(0.1);
+    expect(trafficDifficultyAt(1000)).toBeLessThan(0.2);
+    expect(trafficDifficultyAt(10_000)).toBeGreaterThan(0.65);
+    expect(trafficDifficultyAt(10_000)).toBeLessThan(0.78);
+    expect(trafficDifficultyAt(10_000)).toBeLessThan(trafficDifficultyAt(20_000));
   });
 
   it('covers the distance that the speed implies', () => {

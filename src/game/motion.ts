@@ -1,4 +1,4 @@
-import { LANE_SPEED, LANE_WIDTH, PLAYER, TRUCK } from './config';
+import { LANE_SPEED, LANE_WIDTH, PLAYER, SPAWN, TRUCK } from './config';
 
 /**
  * Every position here is a pure function of time. The fairness check can therefore
@@ -31,8 +31,12 @@ export const smoothstep = (t: number): number => {
   return c * c * (3 - 2 * c);
 };
 
-/** 0 at the start of a run, approaching 1 as speed and density reach their cap. */
+/** 0 at the start of a run, approaching 1 as the car reaches top speed. */
 export const difficultyAt = (time: number): number => 1 - Math.exp(-time / PLAYER.rampTime);
+
+/** 0 at the start of a run, approaching 1 as traffic fills the road. Follows distance, not time. */
+export const trafficDifficultyAt = (metres: number): number =>
+  1 - Math.exp(-Math.max(0, metres) / SPAWN.trafficRamp);
 
 export const playerSpeed = (time: number): number =>
   PLAYER.startSpeed + (PLAYER.maxSpeed - PLAYER.startSpeed) * difficultyAt(time);

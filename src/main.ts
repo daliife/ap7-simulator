@@ -16,7 +16,7 @@ import { Ui } from './ui/ui';
 type Phase = 'menu' | 'playing' | 'paused' | 'countdown' | 'crashing' | 'over';
 
 /** Long enough to see the crash, and to avoid restarting with a leftover tap. */
-const CRASH_TIME = 1;
+const CRASH_TIME = 1.35;
 const COUNTDOWN_SECONDS = 3;
 const HINT_SECONDS = 4;
 const MAX_FRAME = 0.1;
@@ -125,6 +125,7 @@ function finish(): void {
     joke: randomIndex(),
   });
   setPhase('over');
+  audio.gameOver();
 }
 
 function play(delta: number): void {

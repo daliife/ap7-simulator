@@ -1,6 +1,6 @@
 import { CAR, LANE_SPEED, LEFT, MIDDLE, RIGHT, PLAYER, SPAWN, TRUCK } from './config';
 import { isFair, vehiclesKeepApart } from './fairness';
-import { difficultyAt, playerDistance, playerSpeed, vehicleS, type Vehicle } from './motion';
+import { playerDistance, playerSpeed, trafficDifficultyAt, vehicleS, type Vehicle } from './motion';
 import { between, intBetween, type Random } from './random';
 
 export type PatternName = 'convoy' | 'slowOvertake' | 'busyLanes' | 'lateChange';
@@ -39,7 +39,7 @@ export class Spawner {
   }
 
   private spawnPattern(time: number, traffic: Vehicle[], frame: number): void {
-    const difficulty = difficultyAt(time);
+    const difficulty = trafficDifficultyAt(playerDistance(time));
     let length = 0;
     for (let attempt = 0; attempt <= SPAWN.maxAttempts; attempt++) {
       // The last attempt falls back to the simplest pattern.
@@ -69,10 +69,10 @@ export class Spawner {
     if (this.patternsWithoutLeft >= 2) return 'busyLanes';
     if (this.patternsWithoutMiddle >= 1) return this.random() < 0.4 ? 'slowOvertake' : 'lateChange';
     const weights = [
-      0.5 - 0.3 * difficulty,
-      2,
-      0.8 + 1.6 * difficulty,
-      2 + 1.4 * difficulty,
+      Math.max(0.06, 0.7 - 0.7 * difficulty),
+      1.6 - 0.7 * difficulty,
+      0.15 + 2.2 * difficulty,
+      0.35 + 2.5 * difficulty,
     ];
     let pick = this.random() * weights.reduce((a, b) => a + b, 0);
     for (let i = 0; i < weights.length; i++) {
@@ -92,7 +92,7 @@ export class Spawner {
         const pattern = this.convoy(3, 0.2);
         const first = between(random, 0, pattern.length * 0.4);
         pattern.slots.push(this.slot(MIDDLE, first));
-        if (random() < 0.3 + 0.5 * difficulty) {
+        if (random() < 0.12 + 0.75 * difficulty) {
           pattern.slots.push(this.slot(MIDDLE, first + between(random, 24, 50)));
         }
         return pattern;
@@ -112,7 +112,7 @@ export class Spawner {
       }
 
       case 'lateChange': {
-        if (random() < 0.65) {
+        if (random() < 0.3 + 0.55 * difficulty) {
           // A car has had enough of the truck in front of it and pulls out.
           const pattern = this.convoy(4, 0.4);
           const first = between(random, 0, pattern.length * 0.3);

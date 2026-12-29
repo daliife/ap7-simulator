@@ -52,8 +52,13 @@ export const SPAWN = {
   despawnDistance: 45,
   firstTruck: 120,
   /** Free road between traffic patterns, in seconds of closing speed. */
-  gapEasy: 0.9,
-  gapHard: 0.45,
+  gapEasy: 1.15,
+  gapHard: 0.38,
+  /**
+   * Metres for traffic density to cover most of its range. Speed uses `PLAYER.rampTime`
+   * instead, so you reach full speed while the road is still getting meaner.
+   */
+  trafficRamp: 8000,
   maxAttempts: 16,
 };
 

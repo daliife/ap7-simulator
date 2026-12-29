@@ -49,6 +49,15 @@ const CAR = `<svg class="car" viewBox="0 0 24 36" aria-hidden="true">
 const icon = (name: keyof typeof ICONS): string =>
   `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
 
+/**
+ * Phones and tablets. `pointer: coarse` alone misses some iPhones, especially with
+ * "Request Desktop Website". A laptop with a touchscreen still has a fine pointer.
+ */
+export const usesTouch = (): boolean => {
+  if (window.matchMedia('(pointer: coarse)').matches) return true;
+  return navigator.maxTouchPoints > 0 && !window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+};
+
 /** All text and buttons are HTML on top of the canvas: sharp, translatable and accessible. */
 export class Ui {
   private readonly root: HTMLElement;
@@ -86,7 +95,7 @@ export class Ui {
         </header>
         <div class="actions">
           <div class="how-to">
-            <div class="lanes" aria-hidden="true"><kbd data-key="left"></kbd>${CAR}<kbd data-key="right"></kbd></div>
+            <div class="lanes" data-part="lanes" aria-hidden="true"><kbd data-key="left"></kbd>${CAR}<kbd data-key="right"></kbd></div>
             <p data-how-to></p>
           </div>
           <button class="primary" data-action="play">${icon('play')}<span data-text="play"></span></button>
@@ -150,7 +159,24 @@ export class Ui {
       event.preventDefault();
       primary.click();
     });
+
+    window.matchMedia('(pointer: coarse)').addEventListener('change', () => {
+      this.touchControls = usesTouch();
+      this.renderHowTo();
+    });
+    window.addEventListener('pointerdown', (event) => {
+      this.touchControls = event.pointerType !== 'mouse';
+      this.renderHowTo();
+    });
+    window.addEventListener('keydown', (event) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      this.touchControls = false;
+      this.renderHowTo();
+    });
   }
+
+  /** Last input wins: a tap on a laptop still shows swipe, a key on a tablet shows keys. */
+  private touchControls = usesTouch();
 
   private get messages(): Messages {
     return LANGUAGES[this.language].messages;
@@ -282,14 +308,7 @@ export class Ui {
       const text = messages[element.dataset.text as keyof Messages];
       if (typeof text === 'string') element.textContent = text;
     }
-    const touch = window.matchMedia('(pointer: coarse)').matches;
-    for (const element of this.root.querySelectorAll<HTMLElement>('[data-how-to]')) {
-      element.textContent = touch ? messages.howToTouch : messages.howToKeys;
-    }
-    for (const key of this.root.querySelectorAll<HTMLElement>('[data-key]')) {
-      const isLeft = key.dataset.key === 'left';
-      key.innerHTML = `<svg viewBox="0 0 24 24"><path d="${isLeft ? 'M14.5 5.500L8 12l6.500 6.500' : 'M9.500 5.500L16 12l-6.500 6.500'}"/></svg>`;
-    }
+    this.renderHowTo();
     for (const button of this.root.querySelectorAll<HTMLElement>('[data-language]')) {
       button.setAttribute('aria-pressed', String(button.dataset.language === language));
     }
@@ -314,6 +333,19 @@ export class Ui {
       this.value('passed').textContent = String(result.passed);
       this.part('lane-bar').style.setProperty('--share', String(result.leftLaneShare));
       this.value('left-lane').textContent = formatPercent(result.leftLaneShare, language);
+    }
+  }
+
+  private renderHowTo(): void {
+    const { messages } = this;
+    const touch = this.touchControls;
+    for (const element of this.root.querySelectorAll<HTMLElement>('[data-how-to]')) {
+      element.textContent = touch ? messages.howToTouch : messages.howToKeys;
+    }
+    this.part('lanes').classList.toggle('touch', touch);
+    for (const key of this.root.querySelectorAll<HTMLElement>('[data-key]')) {
+      const isLeft = key.dataset.key === 'left';
+      key.innerHTML = `<svg viewBox="0 0 24 24"><path d="${isLeft ? 'M14.5 5.500L8 12l6.500 6.500' : 'M9.500 5.500L16 12l-6.500 6.500'}"/></svg>`;
     }
   }
 
