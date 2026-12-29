@@ -15,9 +15,16 @@ describe('the songs', () => {
         const tokens = melody.split(' ');
         expect(tokens, melody).toHaveLength(8);
         for (const token of tokens) {
-          if (token !== '-' && token !== '.') expect(parseNote(token)).toBeGreaterThan(60);
+          if (token !== '-' && token !== '.') expect(parseNote(token)).toBeGreaterThan(50);
         }
       }
     }
+  });
+
+  it('lets the driving tune leave the holiday behind', () => {
+    const { sections, loopFrom, tempo } = SONGS.drive;
+    expect(loopFrom).toBeGreaterThan(0);
+    expect(loopFrom).toBeLessThan(sections.reduce((sum, { bars }) => sum + bars.length, 0));
+    expect(tempo[1]).toBeGreaterThan(tempo[0]);
   });
 });

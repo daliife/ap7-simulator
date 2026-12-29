@@ -3,7 +3,7 @@
  * A bar has eight tokens, one per eighth note: a note, "-" to hold it, or "." for silence.
  */
 
-type ChordName = 'C' | 'Em' | 'F' | 'G' | 'Am';
+type ChordName = 'C' | 'Dm' | 'Em' | 'E' | 'F' | 'G' | 'Am';
 
 interface Bar {
   chord: ChordName;
@@ -15,10 +15,25 @@ interface Bar {
 interface Section {
   bars: Bar[];
   /** Calm and light sections drop the kick and snare, lively ones add fast arpeggios. */
-  mood: 'steady' | 'lively' | 'light' | 'calm';
+  mood: 'steady' | 'lively' | 'light' | 'calm' | 'tense' | 'heavy';
 }
 
 const bar = (chord: ChordName, melody: string, then?: ChordName): Bar => ({ chord, melody, then });
+
+/** The holiday still feels possible. */
+const openRoad: Section = {
+  mood: 'light',
+  bars: [
+    bar('C', 'G4 - E5 - C5 - D5 E5'),
+    bar('Am', 'A4 - C5 - E5 - - D5'),
+    bar('F', 'F5 - E5 D5 C5 - A4 -'),
+    bar('G', 'B4 - D5 - G4 - - .'),
+    bar('C', 'E5 - G5 - C6 - G5 -'),
+    bar('Am', 'A5 G5 E5 - C5 - D5 -'),
+    bar('F', 'A4 - C5 - F5 - E5 D5'),
+    bar('G', 'D5 - B4 D5 C5 - - .', 'C'),
+  ],
+};
 
 const cruise: Section = {
   mood: 'steady',
@@ -48,17 +63,33 @@ const overtake: Section = {
   ],
 };
 
-const serviceArea: Section = {
-  mood: 'calm',
+/** The overtake that never quite finishes. */
+const jam: Section = {
+  mood: 'tense',
   bars: [
-    bar('Am', 'C5 - - - B4 - A4 -'),
-    bar('F', 'A4 - - - C5 - - -'),
-    bar('C', 'G4 - - - C5 - D5 -'),
-    bar('G', 'D5 - - - B4 - - .'),
-    bar('Am', 'C5 - - - D5 - E5 -'),
-    bar('F', 'F5 - - - E5 - C5 -'),
-    bar('C', 'E5 - - - D5 - C5 -'),
-    bar('G', 'D5 - - - . . G5 -'),
+    bar('Am', 'E5 - . E5 D5 - C5 -'),
+    bar('Dm', 'D5 - . D5 C5 - A4 -'),
+    bar('Am', 'E5 D5 C5 D5 E5 - . .'),
+    bar('E', 'B4 - D5 - E5 - F5 E5'),
+    bar('Am', 'A5 - E5 - C5 - D5 E5'),
+    bar('F', 'F5 - E5 D5 C5 - A4 -'),
+    bar('Dm', 'D5 . D5 . F5 - E5 D5'),
+    bar('E', 'E5 D5 B4 D5 C5 - B4 .'),
+  ],
+};
+
+/** Stuck behind the same truck, four beats to the bar. */
+const grind: Section = {
+  mood: 'heavy',
+  bars: [
+    bar('Am', 'A4 A4 . C5 E5 . D5 .'),
+    bar('Am', 'E5 E5 . D5 C5 C5 . .'),
+    bar('Dm', 'D5 D5 . F5 A4 . G4 .'),
+    bar('E', 'E5 . B4 . E5 . D5 .'),
+    bar('Am', 'E5 . C5 . A4 . C5 .'),
+    bar('F', 'F5 . F5 . E5 D5 C5 .'),
+    bar('Dm', 'D5 - F5 - A5 - . .'),
+    bar('E', 'G5 F5 E5 D5 E5 - - .'),
   ],
 };
 
@@ -98,26 +129,31 @@ interface Song {
   volume: number;
   /** Seconds to fade in. */
   fadeIn: number;
+  /** After the first play-through, restart from this bar so the holiday does not return. */
+  loopFrom?: number;
 }
 
 export const SONGS = {
-  menu: { sections: [packing, packing, seaView], tempo: [104, 104], volume: 0.8, fadeIn: 0.3 },
+  menu: { sections: [packing, packing, seaView], tempo: [104, 104], volume: 0.8, fadeIn: 0.3, loopFrom: 0 },
   drive: {
-    sections: [cruise, cruise, overtake, cruise, serviceArea, overtake],
-    tempo: [120, 138],
+    sections: [openRoad, cruise, overtake, jam, grind],
+    tempo: [108, 156],
     volume: 1,
     fadeIn: 0,
+    loopFrom: 16,
   },
 } satisfies Record<string, Song>;
 
 export type SongName = keyof typeof SONGS;
 
 /** Chord notes as MIDI numbers, and the bass note below them. */
-const CHORDS: Record<ChordName, { notes: [number, number, number]; bass: number }> = {
-  C: { notes: [64, 67, 72], bass: 48 },
+const CHORDS: Record<ChordName, { notes: [number, number, number]; bass: number; third?: number }> = {
+  C: { notes: [64, 67, 72], bass: 48, third: 64 },
+  Dm: { notes: [62, 65, 69], bass: 50 },
   Em: { notes: [64, 67, 71], bass: 52 },
-  F: { notes: [65, 69, 72], bass: 53 },
-  G: { notes: [62, 67, 71], bass: 43 },
+  E: { notes: [64, 68, 71], bass: 52 },
+  F: { notes: [65, 69, 72], bass: 53, third: 69 },
+  G: { notes: [62, 67, 71], bass: 43, third: 71 },
   Am: { notes: [64, 69, 72], bass: 45 },
 };
 
@@ -145,12 +181,16 @@ const BARS = { menu: readBars(SONGS.menu), drive: readBars(SONGS.drive) };
 export class Music {
   private readonly lead: PeriodicWave;
   private readonly soft: PeriodicWave;
+  private readonly harsh: PeriodicWave;
   private output: GainNode | null = null;
+  private filter: BiquadFilterNode | null = null;
   private timer = 0;
   private step = 0;
   private nextTime = 0;
   private song: SongName = 'menu';
   private tempo = 0;
+  /** 0 is the open road, 1 is bumper-to-bumper. */
+  private tension = 0;
 
   constructor(
     private readonly context: AudioContext,
@@ -159,6 +199,7 @@ export class Music {
   ) {
     this.lead = this.pulse(0.25);
     this.soft = this.pulse(0.5);
+    this.harsh = this.pulse(0.125);
   }
 
   /** Starts a song from the beginning, unless it is already playing. */
@@ -172,11 +213,10 @@ export class Music {
     this.output = context.createGain();
     this.output.gain.value = fadeIn > 0 ? 0 : volume;
     if (fadeIn > 0) this.output.gain.setTargetAtTime(volume, context.currentTime, fadeIn);
-    // Takes the edge off the pulse waves on small speakers.
-    const filter = context.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.value = 5200;
-    this.output.connect(filter).connect(this.destination);
+    this.filter = context.createBiquadFilter();
+    this.filter.type = 'lowpass';
+    this.filter.frequency.value = 5200;
+    this.output.connect(this.filter).connect(this.destination);
     this.step = 0;
     this.nextTime = context.currentTime + 0.1;
     this.schedule();
@@ -189,12 +229,19 @@ export class Music {
     clearInterval(this.timer);
     output.gain.setTargetAtTime(0, context.currentTime, 0.04);
     this.output = null;
+    this.filter = null;
   }
 
   /** `level` runs from 0 to 1 as the car speeds up. */
   setSpeed(level: number): void {
+    this.tension = this.song === 'drive' ? level : 0;
     const [slow, fast] = SONGS[this.song].tempo;
     this.tempo = slow + (fast - slow) * level;
+    if (this.filter) {
+      // Bright at the start, heavier as the traffic closes in.
+      const frequency = this.song === 'drive' ? 6200 - 3000 * level : 5200;
+      this.filter.frequency.setTargetAtTime(frequency, this.context.currentTime, 0.4);
+    }
   }
 
   private schedule(until = this.context.currentTime + LOOKAHEAD): void {
@@ -204,44 +251,84 @@ export class Music {
       const length = 60 / this.tempo / 4;
       this.playStep(this.nextTime, length);
       this.nextTime += length;
-      this.step = (this.step + 1) % (BARS[this.song].length * STEPS_PER_BAR);
+      this.advance();
     }
+  }
+
+  private advance(): void {
+    const total = BARS[this.song].length * STEPS_PER_BAR;
+    const loopFrom = (SONGS[this.song].loopFrom ?? 0) * STEPS_PER_BAR;
+    this.step++;
+    if (this.step >= total) this.step = loopFrom;
   }
 
   private playStep(time: number, length: number): void {
     const { chord, then, tokens, mood } = BARS[this.song][Math.floor(this.step / STEPS_PER_BAR)];
     const step = this.step % STEPS_PER_BAR;
+    const t = this.tension;
     const { notes, bass } = CHORDS[then && step >= 8 ? then : chord];
     const isEighth = step % 2 === 0;
     const eighth = step / 2;
+    const chordName = then && step >= 8 ? then : chord;
 
     if (isEighth && /^[A-G]/.test(tokens[eighth])) {
       let held = 1;
       while (tokens[eighth + held] === '-') held++;
-      this.tone(this.lead, parseNote(tokens[eighth]), time, held * length * 2 * 0.92, VOLUME.lead);
+      const wave = t > 0.55 ? this.harsh : this.lead;
+      const duration = held * length * 2 * (0.92 - 0.28 * t);
+      this.tone(wave, parseNote(tokens[eighth]), time, duration, VOLUME.lead * (1 - 0.12 * t));
     }
 
-    if (mood === 'lively') {
-      const arpeggio = [notes[0], notes[1], notes[2], notes[1]];
-      this.tone(this.soft, arpeggio[step % 4], time, length * 0.8, VOLUME.chords);
+    const busy = mood === 'lively' || mood === 'tense' || t > 0.48;
+    if (busy) {
+      const [low, mid, high] = this.voicing(chordName, notes);
+      this.tone(this.soft, [low, mid, high, mid][step % 4], time, length * 0.8, VOLUME.chords * (0.85 + 0.4 * t));
     } else if (step % 4 === 2) {
-      // Short chords between the beats give the tune its bounce.
-      const duration = mood === 'calm' ? length * 1.8 : length * 1.1;
-      for (const note of notes) this.tone(this.soft, note, time, duration, VOLUME.chords * 0.8);
+      const duration = mood === 'calm' || mood === 'light' ? length * 1.8 : length * 1.1;
+      for (const note of this.voicing(chordName, notes)) {
+        this.tone(this.soft, note, time, duration, VOLUME.chords * 0.8);
+      }
     }
 
-    // Root, octave, fifth, octave
-    const bassLine: Record<number, number> = mood === 'calm' ? { 0: 0, 8: 7 } : { 0: 0, 4: 12, 6: 0, 8: 7, 12: 12, 14: 7 };
-    const interval = bassLine[step];
+    const interval = this.bassInterval(mood, step, t);
     if (interval !== undefined) {
-      this.tone('triangle', bass + interval, time, length * (mood === 'calm' ? 6 : 1.8), VOLUME.bass);
+      const duration = mood === 'calm' || (mood === 'light' && t < 0.25) ? length * 6 : length * 1.8;
+      this.tone('triangle', bass + interval, time, duration, VOLUME.bass * (1 + 0.25 * t));
     }
 
-    if (mood === 'steady' || mood === 'lively') {
-      if (step === 0 || step === 8 || step === 10) this.kick(time);
-      if (step === 4 || step === 12) this.hiss(time, 0.11, VOLUME.snare, 1400);
+    this.drums(time, step, mood, t);
+  }
+
+  /** Major thirds sag as the run wears on, so the same tune slowly turns minor. */
+  private voicing(chord: ChordName, notes: [number, number, number]): number[] {
+    const third = CHORDS[chord].third;
+    if (!third || this.tension < 0.2) return notes;
+    const bend = Math.min(1, (this.tension - 0.2) / 0.55);
+    return notes.map((note) => (note === third ? note - bend : note));
+  }
+
+  private bassInterval(mood: Section['mood'], step: number, t: number): number | undefined {
+    if (mood === 'heavy' || t > 0.7) {
+      if (step % 2 !== 0) return undefined;
+      return [0, 0, 12, 0, 7, 7, 12, 7][step / 2];
     }
-    if (step % 4 === 2) this.hiss(time, 0.035, VOLUME.hat, 6000);
+    if (mood === 'calm' || mood === 'light') return ({ 0: 0, 8: 7 } as Record<number, number>)[step];
+    return ({ 0: 0, 4: 12, 6: 0, 8: 7, 12: 12, 14: 7 } as Record<number, number>)[step];
+  }
+
+  private drums(time: number, step: number, mood: Section['mood'], t: number): void {
+    const driving = mood === 'steady' || mood === 'lively' || mood === 'tense' || mood === 'heavy';
+    const kick =
+      mood === 'heavy' || t > 0.72
+        ? step % 4 === 0
+        : (driving || t > 0.18) && (step === 0 || step === 8 || (t > 0.38 && step === 10));
+    if (kick) this.kick(time, VOLUME.kick * (1 + 0.35 * t));
+
+    const snare = (driving || t > 0.28) && (step === 4 || step === 12 || (t > 0.8 && step === 14));
+    if (snare) this.hiss(time, 0.11, VOLUME.snare * (1 + 0.4 * t), 1400);
+
+    const hat = t > 0.58 ? step % 2 === 0 : step % 4 === 2;
+    if (hat) this.hiss(time, t > 0.58 ? 0.028 : 0.035, VOLUME.hat * (1 + 0.5 * t), t > 0.58 ? 7000 : 6000);
   }
 
   private tone(
@@ -261,12 +348,12 @@ export class Music {
     oscillator.stop(time + duration + 0.02);
   }
 
-  private kick(time: number): void {
+  private kick(time: number, volume = VOLUME.kick): void {
     const oscillator = this.context.createOscillator();
     oscillator.type = 'triangle';
     oscillator.frequency.setValueAtTime(170, time);
     oscillator.frequency.exponentialRampToValueAtTime(48, time + 0.1);
-    oscillator.connect(this.envelope(time, 0.12, VOLUME.kick, 0.3));
+    oscillator.connect(this.envelope(time, 0.12, volume, 0.3));
     oscillator.start(time);
     oscillator.stop(time + 0.14);
   }
